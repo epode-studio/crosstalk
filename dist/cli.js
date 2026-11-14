@@ -13157,7 +13157,52 @@ function paneModel(t, items, o = {}) {
     }))
   };
 }
-var AGENTS = /^(agents?|all|everything|sessions|my agents|all my agents|overview)$/i;
+var AGENTS = /^(agents?|all|everything|sessions|my agents|all my agents|overview|(my )?tasks|(the )?log|(my )?inbox)$/i;
+function paneTasks(agents, st, now = Date.now()) {
+  const out = [];
+  const threads = Object.values(st.threads).filter((t) => isLive(t));
+  const byName = new Map(threads.map((t) => [t.meta.value.name, t]));
+  for (const a of agents) {
+    const t = a.thread ? byName.get(a.thread) : undefined;
+    const recap2 = t ? recap(t) : "";
+    out.push({
+      key: `sess:${a.sessionId ?? a.name}`,
+      status: a.state === "idle" ? "idle" : "progress",
+      title: human(a.thread ?? a.name, 60),
+      ...a.asks ? { line: `asks: ${a.asks}` } : recap2 ? { line: oneLine2(recap2).slice(0, 160) } : {},
+      who: a.name,
+      ...a.thread ? { thread: a.thread } : {},
+      ...t ? { threadId: t.id } : {},
+      ...a.sessionId ? { sessionId: a.sessionId } : {},
+      ...a.cost ? { cost: a.cost } : {},
+      ...a.state === "waiting" ? { waiting: true } : {},
+      at: now - (a.idleMin ?? 0) * 60000
+    });
+  }
+  for (const t of threads) {
+    if (t.meta.value.status === "done")
+      continue;
+    for (const n of live(t, "notes")) {
+      if (n.kind !== "task" || n.auto)
+        continue;
+      const base = { key: `task:${t.id}:${n.id}`, title: oneLine2(String(n.text)).slice(0, 160), thread: t.meta.value.name, threadId: t.id, taskId: n.id };
+      if (n.state === "done") {
+        if (n.doneAt && now - n.doneAt < 86400000)
+          out.push({ ...base, status: "done", ...n.doneBy ? { who: n.doneBy } : {}, at: n.doneAt });
+      } else
+        out.push({ ...base, status: n.state === "claimed" ? "progress" : "todo", ...n.claimedBy || n.who ? { who: n.claimedBy ?? n.who } : {}, at: n.at ?? 0 });
+    }
+  }
+  return out;
+}
+function paneLog(st, events, now = Date.now()) {
+  const out = events.map((e) => ({ text: oneLine2(e.text), at: e.at, kind: "event" }));
+  for (const t of Object.values(st.threads).filter((x) => isLive(x)))
+    for (const n of live(t, "notes"))
+      if (n.kind === "decision" && n.at && now - n.at < 7 * 86400000)
+        out.push({ text: oneLine2(String(n.text)), at: n.at, ...n.who ? { who: n.who } : {}, thread: t.meta.value.name, kind: "decision" });
+  return out.sort((a, b) => b.at - a.at).slice(0, 60);
+}
 function agentsPane(sessionId, list = agents(sessionId)) {
   const now = Date.now();
   const others = list.filter((a) => !a.here);
@@ -13176,6 +13221,13 @@ function agentsPane(sessionId, list = agents(sessionId)) {
   try {
     prs = allPrs().filter((r) => r.alive && r.state !== "MERGED" && r.state !== "CLOSED" && (r.checks === "running" || r.checks === "failed" || r.queued));
     events = recentEvents(4);
+  } catch {}
+  let tasks = [];
+  let log = [];
+  try {
+    const st = readThreads();
+    tasks = paneTasks(others, st, now);
+    log = paneLog(st, recentEvents(40), now);
   } catch {}
   let usage = null;
   try {
@@ -13201,7 +13253,9 @@ function agentsPane(sessionId, list = agents(sessionId)) {
       inbox: needs.slice(0, 8),
       ...usage ? { usage } : {},
       ...prs.length ? { prs } : {},
-      ...events.length ? { events } : {}
+      ...events.length ? { events } : {},
+      ...tasks.length ? { tasks } : {},
+      ...log.length ? { log } : {}
     }
   };
 }
@@ -14658,6 +14712,53 @@ async function uiCmd(argv, root) {
       const url = arg2(argv, "--url") ?? "";
       await Promise.resolve().then(() => init_tools());
       return print(process.env.CROSSTALK_NO_OPEN ? { ok: true } : openInBrowser(url) ? { ok: true } : { ok: false, error: `could not open ${url}` });
+    }
+    case "task": {
+      const what = arg2(argv, "--do") ?? "";
+      const threadId = arg2(argv, "--thread") || undefined;
+      const id = arg2(argv, "--id") || undefined;
+      if (!await ensureDaemon(root))
+        return print({ ok: false, error: "the crosstalk daemon would not start" });
+      await Promise.resolve().then(() => init_threadfile());
+      const M = await Promise.resolve().then(() => (init_model(), {}));
+      const st = readThreads();
+      const live2 = Object.values(st.threads).filter((t) => isLive(t) && t.meta.value.status !== "done");
+      if (what === "add") {
+        const text = (arg2(argv, "--text") ?? "").trim();
+        if (!text)
+          return print({ ok: false, error: "a task needs some words" });
+        const mine = live2.filter((t) => live(t, "sessions").some((x) => x.id === session));
+        const t = threadId ? st.threads[threadId] : mine[0] ?? [...live2].sort((a, b) => b.touchedAt - a.touchedAt)[0];
+        if (!t)
+          return print({ ok: false, error: "no thread to put it in yet: start some work first" });
+        const r = await request({ op: "tasks", sessionId: session, write: "add", text, thread: t.id });
+        return print(r.ok ? { ok: true, thread: t.id, threadName: t.meta.value.name, id: r.id, text } : { ok: false, error: r.error ?? "not added" });
+      }
+      if (!threadId || !id)
+        return print({ ok: false, error: "--thread and --id name the task" });
+      const t = st.threads[threadId];
+      const task = t ? live(t, "notes").find((n) => n.id === id && n.kind === "task") : undefined;
+      if (!t || !task)
+        return print({ ok: false, error: "that task is not there any more" });
+      if (what === "done") {
+        const r = await request({ op: "tasks", sessionId: session, write: "done", id, thread: threadId });
+        return print(r.ok ? { ok: true, text: `done: ${task.text}` } : { ok: false, error: r.error ?? "not marked done" });
+      }
+      if (what === "start") {
+        const fs = await import("node:fs");
+        const cwd = live(t, "sessions").map((x) => readOne(x.id)?.cwd).find((c) => c && fs.existsSync(c)) ?? process.cwd();
+        const name = t.meta.value.name;
+        const prompt = [
+          `Task from the person's list, in the "${name}" work: ${task.text}`,
+          `Do it, run the checks that cover what you change, and commit. Open a pull request if this repository works that way. Do nothing that cannot be undone (merging, deleting, deploying, sending) unless the person asks.`,
+          `When it is finished, mark it done with crosstalk_work action "note", kind "task", op "done", id "${id}", thread "${name}". If it needs a decision only the person can make, ask them with AskUserQuestion.`
+        ].join(`
+`);
+        await request({ op: "tasks", sessionId: session, write: "claim", id, thread: threadId }).catch(() => null);
+        const r = spawnAgents({ task: prompt, name: slug2(String(task.text), 24) || "task", background: true, cwd, by: session });
+        return print({ ok: r.ok, text: r.text });
+      }
+      return print({ ok: false, error: "--do is add, done or start" });
     }
     case "pr": {
       const url = arg2(argv, "--url") ?? "";
