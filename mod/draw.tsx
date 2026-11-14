@@ -9,7 +9,7 @@
 // on black, so it scans on any theme. No hook, state or I/O in here.
 
 import type { Item, Pane } from './types'
-import { agentAsks, agentLine, ago, dotFor, featureLine, fileLink, historyLine, cleanRecap, inboxChoices, inboxMail, inboxRow, inboxSections, inboxUrgent, linkable, withoutThread, noteLine, nowSummary, prGroups, prName, prWhy, runningGroups, runningLine, runningWhere } from '../src/ui-extra/pure.ts'
+import { agentAsks, agentLine, ago, dotFor, featureLine, fileLink, historyLine, cleanRecap, inboxChoices, inboxMail, inboxRow, inboxSections, inboxUrgent, linkable, withoutThread, noteLine, nowSummary, prGroups, taskSections, logDays, clock, prName, prWhy, runningGroups, runningLine, runningWhere } from '../src/ui-extra/pure.ts'
 
 /** The elements these trees are made of: the surface's own Box, Text and Link, and Button where a tree takes presses. */
 export type Els = { Box: any; Text: any; Link: any; Button?: any }
@@ -156,7 +156,12 @@ function size(bytes: number | undefined): string {
  * what is waiting, then Notes, Features, Running (by kind), recent messages
  * and History. `problem`: what the pane could not show.
  */
-type PaneOn = { agent?: (sessionId: string) => void; back?: () => void; more?: () => void; expanded?: boolean; fixPr?: (url: string) => void; openUrl?: (url: string) => void }
+type PaneOn = {
+  view?: 'inbox' | 'tasks' | 'log'
+  setView?: (v: 'inbox' | 'tasks' | 'log') => void
+  taskOpen?: string
+  task?: (what: 'open' | 'close' | 'show' | 'start' | 'done', t: NonNullable<Pane['tasks']>[number]) => void
+  agent?: (sessionId: string) => void; back?: () => void; more?: () => void; expanded?: boolean; fixPr?: (url: string) => void; openUrl?: (url: string) => void }
 
 /**
  * Pull requests by what the person can do: failing ones (Enter hands the fix to an
@@ -220,6 +225,134 @@ function prBlock(E: Els, prs: readonly any[], on: PaneOn, key: string, thread?: 
   ]
 }
 
+type TaskRow = NonNullable<Pane['tasks']>[number]
+
+/**
+ * The Tasks view, as a tracker's list: In progress (sessions at work, tasks someone took),
+ * To do, Idle sessions, Done today. One line each, with what it is doing under work in
+ * progress. Enter opens a row in place: a session opens in front; a task can be handed to
+ * a new background agent (1) or marked done (2).
+ */
+function tasksTree(E: Els, tasks: TaskRow[], now: number, on: PaneOn) {
+  const { Box, Text, Button } = E
+  const groups = taskSections(tasks as any)
+  if (!groups.length)
+    return (
+      <Box flexDirection="column" marginTop={1}>
+        <Text bold>Tasks</Text>
+        <Text dimColor>  Nothing yet. Type "+ what needs doing" in the prompt to add one.</Text>
+      </Box>
+    )
+  const TONES: Record<string, string> = { yellow: 'yellow', gray: 'gray', green: 'green' }
+  let first = true
+  return (
+    <Box flexDirection="column">
+      {groups.map(g => (
+        <Box key={`tg:${g.key}`} flexDirection="column" marginTop={1}>
+          <Text>
+            <Text color={TONES[g.tone]}>{g.key === 'done' ? '✓' : g.key === 'progress' ? '◐' : '○'}</Text> <Text bold>{g.title}</Text> <Text dimColor>{g.items.length}</Text>
+          </Text>
+          {g.items.map((t: TaskRow) => {
+            const isOpen = on.taskOpen === t.key
+            const focus = first
+            first = false
+            const sign = t.waiting ? '❓' : t.status === 'done' ? '✓' : t.status === 'progress' ? '●' : t.status === 'idle' ? '○' : '○'
+            const right = [t.cost ?? '', t.status === 'idle' || t.status === 'progress' ? '' : ago(t.at, now)].filter(Boolean).join(' · ')
+            const label = [
+              <Text key="s" color={t.waiting ? 'yellow' : TONES[g.tone]}>
+                {'  '}
+                {sign}{' '}
+              </Text>,
+              <Text key="t" bold={isOpen} dimColor={t.status === 'done' || t.status === 'idle'}>
+                {clean(t.title)}
+              </Text>,
+              t.thread && !t.sessionId ? (
+                <Text key="w" dimColor>
+                  {' · '}
+                  {clean(t.thread)}
+                </Text>
+              ) : null,
+            ]
+            return (
+              <Box key={`t:${t.key}`} flexDirection="column">
+                <Box flexDirection="row" justifyContent="space-between">
+                  {Button && on.task ? (
+                    <Button key={`trow:${t.key}`} plain onPress={() => on.task!(isOpen ? 'close' : 'open', t)} {...(focus ? { autoFocus: true } : {})}>
+                      <Text wrap="truncate">{label}</Text>
+                    </Button>
+                  ) : (
+                    <Text wrap="truncate">{label}</Text>
+                  )}
+                  {right ? <Text dimColor> {right}</Text> : null}
+                </Box>
+                {t.line && (t.status === 'progress' || isOpen) ? (
+                  <Text dimColor wrap={isOpen ? 'wrap' : 'truncate'}>
+                    {'    '}
+                    {clean(t.line)}
+                  </Text>
+                ) : null}
+                {isOpen && Button && on.task ? (
+                  <Box flexDirection="row" flexWrap="wrap" marginLeft={4} marginBottom={1}>
+                    {t.sessionId ? (
+                      <Button key={`topen:${t.key}`} plain hotkey="1" onPress={() => on.task!('show', t)}>
+                        Open its session
+                      </Button>
+                    ) : null}
+                    {!t.sessionId && t.status === 'todo' ? (
+                      <Button key={`tstart:${t.key}`} plain hotkey="1" onPress={() => on.task!('start', t)}>
+                        Hand to an agent
+                      </Button>
+                    ) : null}
+                    {t.taskId && t.status !== 'done' ? <Text key={`tg1:${t.key}`}>{'   '}</Text> : null}
+                    {t.taskId && t.status !== 'done' ? (
+                      <Button key={`tdone:${t.key}`} plain hotkey="2" onPress={() => on.task!('done', t)}>
+                        Mark done
+                      </Button>
+                    ) : null}
+                  </Box>
+                ) : null}
+              </Box>
+            )
+          })}
+        </Box>
+      ))}
+    </Box>
+  )
+}
+
+/** The Log view: decisions and what happened, by day, each with its time, who and where. */
+function logTree(E: Els, log: NonNullable<Pane['log']>, now: number) {
+  const { Box, Text } = E
+  const days = logDays(log as any, now)
+  if (!days.length)
+    return (
+      <Box flexDirection="column" marginTop={1}>
+        <Text bold>Log</Text>
+        <Text dimColor>  Nothing decided or done yet this week.</Text>
+      </Box>
+    )
+  return (
+    <Box flexDirection="column">
+      {days.map(d => (
+        <Box key={`ld:${d.day}`} flexDirection="column" marginTop={1}>
+          <Text bold>{d.day}</Text>
+          {d.items.map((l, i) => (
+            <Text key={`l:${d.day}:${i}`} wrap="truncate">
+              <Text dimColor>
+                {'  '}
+                {clock(l.at)}{'  '}
+              </Text>
+              {l.kind === 'decision' ? <Text color="green">Decided: </Text> : null}
+              {clean(l.text)}
+              <Text dimColor>{[l.thread ? ` · ${clean(l.thread)}` : '', l.who ? ` · ${clean(l.who)}` : ''].join('')}</Text>
+            </Text>
+          ))}
+        </Box>
+      ))}
+    </Box>
+  )
+}
+
 export function paneTree(E: Els, p: Pane | null, problem: string, now: number, inbox?: any, on: PaneOn = {}) {
   const { Box, Text, Link, Button } = E
   if (!p)
@@ -229,84 +362,82 @@ export function paneTree(E: Els, p: Pane | null, problem: string, now: number, i
       </Box>
     )
   // Every agent ("show me all my agents", and the main session's pane): waiting on you first, then working, then idle.
-  if (p.agents)
+  if (p.agents) {
+    // Three views of one panel: Inbox (what needs you), Tasks (everything at work, by status), Log (what was decided and done).
+    const nInbox = p.inbox?.length ?? 0
+    const view = on.view ?? (nInbox ? 'inbox' : 'tasks')
+    const tasks = p.tasks ?? []
+    const active = tasks.filter(t => t.status === 'progress' || t.status === 'todo').length
+    const tab = (v: 'inbox' | 'tasks' | 'log', key: string, label: string) =>
+      Button && on.setView ? (
+        <Button key={`view:${v}`} plain hotkey={key} onPress={() => on.setView!(v)}>
+          <Text bold={view === v} dimColor={view !== v} underline={view === v}>
+            {label}
+          </Text>
+        </Button>
+      ) : (
+        <Text key={`view:${v}`} bold={view === v} dimColor={view !== v}>
+          {label}
+        </Text>
+      )
     return (
       <Box flexDirection="column">
-        <Text wrap="truncate">
+        <Box flexDirection="row" flexWrap="wrap">
           <Text color={THREAD} bold>
-            ◢ {clean(p.thread)}
+            ◢{' '}
           </Text>
-        </Text>
+          {tab('inbox', 'i', `Inbox${nInbox ? ` ${nInbox}` : ''}`)}
+          <Text dimColor>{'  ·  '}</Text>
+          {tab('tasks', 't', `Tasks${active ? ` ${active}` : ''}`)}
+          <Text dimColor>{'  ·  '}</Text>
+          {tab('log', 'l', 'Log')}
+        </Box>
         {/* Now: kept current as the pane redraws, so a glance tells where things stand. */}
         <Box flexDirection="column" marginTop={1}>
-          {nowSummary(p, p.inbox?.length ?? 0, now).map((l, i) => (
+          {nowSummary(p, nInbox, now).map((l, i) => (
             <Text key={`now${i}`} wrap="wrap" dimColor={i > 1}>
               {clean(l)}
             </Text>
           ))}
         </Box>
-        {inbox ? (
-          <Box flexDirection="column" marginTop={1}>
-            {inbox}
-          </Box>
-        ) : (
-          <Box flexDirection="column" marginTop={1}>
-            <Text bold>Needs you{p.inbox?.length ? ` · ${p.inbox.length}` : ''}</Text>
-            {p.inbox?.length ? (
-              p.inbox.map((l, i) => (
-                <Text key={`i${i}`} wrap="truncate" bold={i === 0}>
-                  {' '}
-                  {i + 1}. {clean(l)}
-                </Text>
-              ))
+        {view === 'inbox' ? (
+          <Box flexDirection="column">
+            {inbox ? (
+              <Box flexDirection="column" marginTop={1}>
+                {inbox}
+              </Box>
             ) : (
-              <Text dimColor> nothing right now</Text>
+              <Box flexDirection="column" marginTop={1}>
+                <Text bold>Inbox{nInbox ? ` · ${nInbox}` : ''}</Text>
+                {nInbox ? (
+                  p.inbox!.map((l, i) => (
+                    <Text key={`i${i}`} wrap="truncate">
+                      {'  '}
+                      {clean(l)}
+                    </Text>
+                  ))
+                ) : (
+                  <Text dimColor>  Nothing needs you.</Text>
+                )}
+              </Box>
             )}
+            {p.prs?.length ? prBlock(E, p.prs, on, 'mp') : null}
           </Box>
+        ) : view === 'tasks' ? (
+          tasksTree(E, tasks, now, on)
+        ) : (
+          logTree(E, p.log ?? [], now)
         )}
-        {p.agents.length ? (
-          <Box flexDirection="column" marginTop={1}>
-            <Text>
-              <Text color="gray">◉</Text> <Text bold>Sessions</Text> <Text dimColor>{p.agents.length} · Enter opens one</Text>
-            </Text>
-            {p.agents.map((a, i) =>
-              Button && on.agent && a.sessionId ? (
-                <Button key={`agent:${a.sessionId}`} plain onPress={() => on.agent!(a.sessionId!)}>
-                  <Text wrap="truncate">
-                    {'  '}
-                    {clean(agentLine(a))}
-                  </Text>
-                </Button>
-              ) : (
-                <Text key={`a${i}`} wrap="truncate">
-                  {' '}
-                  {clean(agentLine(a))}
-                </Text>
-              ),
-            )}
-          </Box>
-        ) : null}
-        {p.prs?.length ? prBlock(E, p.prs, on, 'mp') : null}
-        {p.events?.length ? (
-          <Box flexDirection="column" marginTop={1}>
-            <Text bold>What happened</Text>
-            {p.events.map((e, i) => (
-              <Text key={`e${i}`} wrap="truncate" dimColor>
-                {' '}
-                {clean(e.text)} · {ago(e.at, now)}
-              </Text>
-            ))}
-          </Box>
-        ) : null}
-        {p.idle || p.usage ? (
+        {p.usage?.hot ? null : p.usage ? (
           <Box marginTop={1}>
-            <Text wrap="truncate" dimColor={!p.usage?.hot}>
-              {[p.idle ? `${p.idle} idle` : '', p.usage ? p.usage.text : ''].filter(Boolean).join(' · ')}
+            <Text wrap="truncate" dimColor>
+              {p.usage.text}
             </Text>
           </Box>
         ) : null}
       </Box>
     )
+  }
   const section = (title: string, rows: string[], key: string) => (
     <Box key={key} flexDirection="column" marginTop={1}>
       <Text bold>{title}</Text>

@@ -16,6 +16,8 @@ export const THINGS: Group[] = [
     title: "Your sessions",
     lines: [
       `"show me all my agents" — a live list beside the chat: who's working, who's waiting on you`,
+      `The panel beside main: Inbox (i), Tasks (t), Log (l). Tasks lists everything at work by status; Enter on a to-do hands it to an agent`,
+      `"+ update the changelog" in the prompt — a task in the list, no reply needed; end it with "! start" to hand it to an agent at once`,
       `"what's running?" — the same, as an answer`,
       `"tidy up my sessions" — closes the ones you're not using, folds duplicates into one`,
       `"show me the board" — every thread on one page in your browser: what waits on you, tasks, decisions, PRs`,

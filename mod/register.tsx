@@ -72,7 +72,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Item, Pane } from './types'
-import { HANDED_PROMPT, LATER, MORE, MORE_OPTIONS, MUTE, OPEN_THREAD, cardOptions, dotFor, inboxItems, inboxOrder, inboxUrgent, parseAt, statusLine, takesAt } from '../src/ui-extra/pure.ts'
+import { HANDED_PROMPT, LATER, MORE, MORE_OPTIONS, MUTE, OPEN_THREAD, cardOptions, dotFor, inboxItems, inboxOrder, inboxUrgent, parseAt, parseCapture, statusLine, takesAt } from '../src/ui-extra/pure.ts'
 import { bandTree, inboxTree, paneTree } from './draw.tsx'
 
 const items = atom({ plugin: 'crosstalk', key: 'items' } as const, [])
@@ -82,6 +82,10 @@ const paneError = atom({ plugin: 'crosstalk', key: 'paneError' } as const, '')
 const digestAtom = atom({ plugin: 'crosstalk', key: 'digest' } as const, '')
 const inboxOpen = atom({ plugin: 'crosstalk', key: 'inboxOpen' } as const, '')
 const paneMore = atom({ plugin: 'crosstalk', key: 'paneMore' } as const, false)
+/** Main's panel: which view (Inbox, Tasks, Log), chosen by the person; '' follows what needs them. */
+const paneView = atom({ plugin: 'crosstalk', key: 'paneView' } as const, '' as '' | 'inbox' | 'tasks' | 'log')
+/** The Tasks view's row opened in place. */
+const taskOpen = atom({ plugin: 'crosstalk', key: 'taskOpen' } as const, '')
 /** Main's pane is up with its inbox: what can wait sits there instead of taking the keyboard. */
 let inboxShown = false
 
@@ -661,6 +665,38 @@ async function asCrosstalk($: EngineInterface, text: string): Promise<string> {
   }
 }
 
+/** A row of the Tasks view pressed, or one of its choices: each one the person's own delegation. */
+async function taskAct($: EngineInterface, what: 'open' | 'close' | 'show' | 'start' | 'done', t: NonNullable<Pane['tasks']>[number]) {
+  const toast = (r: any, ok: string) => $.ui.toast(r?.ok ? ok : oneLine(String(r?.error ?? r?.text ?? 'did not work')).replace(/^◢ crosstalk: /, ''))
+  if (what === 'open') return void update($, taskOpen, () => t.key)
+  if (what === 'close') return void update($, taskOpen, () => '')
+  if (what === 'show' && t.sessionId) {
+    const r = await cli($, ['show', '--target', t.sessionId])
+    return $.ui.toast(oneLine(String(r?.text ?? r?.error ?? '')).replace(/^◢ crosstalk: /, ''))
+  }
+  if (!t.threadId || !t.taskId) return
+  if (what === 'start') {
+    $.ui.toast('starting an agent on it…')
+    const r = await cli($, ['task', '--do', 'start', '--thread', t.threadId, '--id', t.taskId])
+    await update($, taskOpen, () => '')
+    return toast(r, `an agent is on it: ${t.title.slice(0, 60)}`)
+  }
+  if (what === 'done') {
+    const r = await cli($, ['task', '--do', 'done', '--thread', t.threadId, '--id', t.taskId])
+    await update($, taskOpen, () => '')
+    return toast(r, `done: ${t.title.slice(0, 60)}`)
+  }
+}
+
+/** "+ update the changelog" in the prompt: a task in the list, no turn of the model's. "! start" hands it to an agent too. */
+async function capture($: EngineInterface, c: { text: string; start: boolean }) {
+  const r = await cli($, ['task', '--do', 'add', '--text', c.text])
+  if (!r?.ok) return $.ui.toast(oneLine(String(r?.error ?? 'not added')))
+  if (!c.start) return $.ui.toast(`added to ${r.threadName}: ${c.text.slice(0, 60)} · Tasks (t) to hand it to an agent`)
+  const s = await cli($, ['task', '--do', 'start', '--thread', r.thread, '--id', r.id])
+  $.ui.toast(s?.ok ? `added to ${r.threadName}, and an agent is on it` : `added to ${r.threadName}; the agent did not start: ${oneLine(String(s?.text ?? s?.error ?? ''))}`)
+}
+
 async function openRow($: EngineInterface, url: string) {
   if (/\/pull\/\d+$/.test(url)) {
     const r = await cli($, ['pr', '--url', url, '--do', 'open'])
@@ -797,6 +833,13 @@ export const register: Register = on => {
         return { drop: `crosstalk: reply to ${it.from}` }
       }
     }
+    // "+ …": a task captured, never a prompt.
+    const cap = parseCapture(text)
+    if (cap) {
+      void capture($, cap)
+      $.clock.after(150, () => $.prompt.fill({ text: '' }))
+      return { drop: 'crosstalk: task added' }
+    }
     const at = parseAt(text)
     const all = await read($, items)
     const known = [...threadNames, ...all.map(i => i.thread ?? ''), ...all.filter(isCard).map(i => i.from ?? ''), ...(paneThread ? [paneThread] : [])].filter(Boolean)
@@ -881,6 +924,10 @@ export const register: Register = on => {
       openUrl: url => void openRow($, url),
       // A failing PR pressed: the person delegates the fix. Its own session if open, else a new background agent.
       fixPr: url => void fixPr($, url),
+      ...((await read($, paneView)) ? { view: (await read($, paneView)) as 'inbox' | 'tasks' | 'log' } : {}),
+      setView: v => void update($, paneView, () => v),
+      taskOpen: await read($, taskOpen),
+      task: (what, t) => void taskAct($, what, t),
     })
   })
 

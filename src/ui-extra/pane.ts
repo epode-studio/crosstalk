@@ -8,7 +8,7 @@
 
 import * as M from "../threads/model.ts"
 import * as ui from "../uistate.ts"
-import { dotFor, human, inboxItems, inboxLine, shortQuestion, type PaneModel, type PaneNote, type PaneRunning } from "./pure.ts"
+import { dotFor, human, inboxItems, inboxLine, shortQuestion, type PaneAgent, type PaneLog, type PaneModel, type PaneNote, type PaneRunning, type PaneTask } from "./pure.ts"
 import { defaultThread, findThread, readThreads, type ThreadState } from "./threadfile.ts"
 import type * as Svc from "../services/service.ts"
 import { itemsFor, readMain } from "../main.ts"
@@ -78,6 +78,53 @@ export type PaneOut = { ok: true; pane: PaneModel } | { ok: false; error: string
 export const AGENTS = /^(agents?|all|everything|sessions|my agents|all my agents|overview)$/i
 
 /** Every agent on this machine, as a pane of its own. */
+/**
+ * The Tasks view: every session at work and every task in a live thread, one list by
+ * status (pure.ts taskSections). A thread's recap is the line under its session.
+ */
+export function paneTasks(agents: PaneAgent[], st: ThreadState, now = Date.now()): PaneTask[] {
+  const out: PaneTask[] = []
+  const threads = Object.values(st.threads).filter((t) => M.isLive(t))
+  const byName = new Map(threads.map((t) => [t.meta.value.name, t]))
+  for (const a of agents) {
+    const t = a.thread ? byName.get(a.thread) : undefined
+    const recap = t ? M.recap(t) : ""
+    out.push({
+      key: `sess:${a.sessionId ?? a.name}`,
+      status: a.state === "idle" ? "idle" : "progress",
+      title: human(a.thread ?? a.name, 60),
+      ...(a.asks ? { line: `asks: ${a.asks}` } : recap ? { line: oneLine(recap).slice(0, 160) } : {}),
+      who: a.name,
+      ...(a.thread ? { thread: a.thread } : {}),
+      ...(t ? { threadId: t.id } : {}),
+      ...(a.sessionId ? { sessionId: a.sessionId } : {}),
+      ...(a.cost ? { cost: a.cost } : {}),
+      ...(a.state === "waiting" ? { waiting: true } : {}),
+      at: now - (a.idleMin ?? 0) * 60_000,
+    })
+  }
+  for (const t of threads) {
+    if (t.meta.value.status === "done") continue
+    for (const n of M.live(t, "notes") as any[]) {
+      if (n.kind !== "task" || n.auto) continue
+      const base = { key: `task:${t.id}:${n.id}`, title: oneLine(String(n.text)).slice(0, 160), thread: t.meta.value.name, threadId: t.id, taskId: n.id as string }
+      if (n.state === "done") {
+        if (n.doneAt && now - n.doneAt < 86_400_000) out.push({ ...base, status: "done", ...(n.doneBy ? { who: n.doneBy } : {}), at: n.doneAt })
+      } else out.push({ ...base, status: n.state === "claimed" ? "progress" : "todo", ...(n.claimedBy || n.who ? { who: n.claimedBy ?? n.who } : {}), at: n.at ?? 0 })
+    }
+  }
+  return out
+}
+
+/** The Log: decisions in live threads this past week, and what crosstalk saw happen, newest first. */
+export function paneLog(st: ThreadState, events: { text: string; at: number }[], now = Date.now()): PaneLog[] {
+  const out: PaneLog[] = events.map((e) => ({ text: oneLine(e.text), at: e.at, kind: "event" as const }))
+  for (const t of Object.values(st.threads).filter((x) => M.isLive(x)))
+    for (const n of M.live(t, "notes") as any[])
+      if (n.kind === "decision" && n.at && now - n.at < 7 * 86_400_000) out.push({ text: oneLine(String(n.text)), at: n.at, ...(n.who ? { who: n.who } : {}), thread: t.meta.value.name, kind: "decision" })
+  return out.sort((a, b) => b.at - a.at).slice(0, 60)
+}
+
 export function agentsPane(sessionId?: string, list = allAgents(sessionId)): PaneOut {
   const now = Date.now()
   // Main itself is not one of the agents it shows.
@@ -100,6 +147,13 @@ export function agentsPane(sessionId?: string, list = allAgents(sessionId)): Pan
     // Only pull requests still moving or needing a look; merged ones show under Lately.
     prs = allPrs().filter((r) => r.alive && r.state !== "MERGED" && r.state !== "CLOSED" && (r.checks === "running" || r.checks === "failed" || r.queued))
     events = recentEvents(4)
+  } catch {}
+  let tasks: PaneTask[] = []
+  let log: PaneLog[] = []
+  try {
+    const st = readThreads()
+    tasks = paneTasks(others, st, now)
+    log = paneLog(st, recentEvents(40), now)
   } catch {}
   let usage: { text: string; hot: boolean } | null = null
   try {
@@ -131,6 +185,8 @@ export function agentsPane(sessionId?: string, list = allAgents(sessionId)): Pan
       ...(usage ? { usage } : {}),
       ...(prs.length ? { prs } : {}),
       ...(events.length ? { events } : {}),
+      ...(tasks.length ? { tasks } : {}),
+      ...(log.length ? { log } : {}),
     },
   }
 }

@@ -10,6 +10,8 @@
 //   crosstalk ui list  --session <id>      what is waiting now, once
 //   crosstalk ui act   --session <id> --id <item> --action <hand|answer|mute|later|raised> [--value <text>]
 //   crosstalk ui pr    --session <id> --url <pr> --do <open|fix|spawn>   a PR row of the pane pressed
+//   crosstalk ui task  --session <id> --do <add|done|start> [--thread <id>] [--id <task>] [--text <words>]
+//                      the Tasks view: capture a task, finish one, or hand one to a new background agent
 //
 // Everything printed is for the mod alone. None of it is model context.
 
@@ -207,6 +209,50 @@ export async function uiCmd(argv: string[], root: string): Promise<void> {
       const url = arg(argv, "--url") ?? ""
       const { openInBrowser } = await import("./urls/tools.ts")
       return print(process.env.CROSSTALK_NO_OPEN ? { ok: true } : openInBrowser(url) ? { ok: true } : { ok: false, error: `could not open ${url}` })
+    }
+    // The Tasks view (mod/draw.tsx tasksTree) and a "+ …" prompt: the person's own say-so, every time.
+    case "task": {
+      const what = arg(argv, "--do") ?? ""
+      const threadId = arg(argv, "--thread") || undefined
+      const id = arg(argv, "--id") || undefined
+      if (!(await ensureDaemon(root))) return print({ ok: false, error: "the crosstalk daemon would not start" })
+      const { readThreads } = await import("./ui-extra/threadfile.ts")
+      const M = await import("./threads/model.ts")
+      const st = readThreads()
+      const live = Object.values(st.threads).filter((t) => M.isLive(t) && t.meta.value.status !== "done")
+      if (what === "add") {
+        const text = (arg(argv, "--text") ?? "").trim()
+        if (!text) return print({ ok: false, error: "a task needs some words" })
+        // This session's own thread; else the one most recently worked on.
+        const mine = live.filter((t) => M.live(t, "sessions").some((x: any) => x.id === session))
+        const t = threadId ? st.threads[threadId] : (mine[0] ?? [...live].sort((a, b) => b.touchedAt - a.touchedAt)[0])
+        if (!t) return print({ ok: false, error: "no thread to put it in yet: start some work first" })
+        const r = await request({ op: "tasks", sessionId: session, write: "add", text, thread: t.id })
+        return print(r.ok ? { ok: true, thread: t.id, threadName: t.meta.value.name, id: r.id, text } : { ok: false, error: r.error ?? "not added" })
+      }
+      if (!threadId || !id) return print({ ok: false, error: "--thread and --id name the task" })
+      const t = st.threads[threadId]
+      const task = t ? (M.live(t, "notes") as any[]).find((n) => n.id === id && n.kind === "task") : undefined
+      if (!t || !task) return print({ ok: false, error: "that task is not there any more" })
+      if (what === "done") {
+        const r = await request({ op: "tasks", sessionId: session, write: "done", id, thread: threadId })
+        return print(r.ok ? { ok: true, text: `done: ${task.text}` } : { ok: false, error: r.error ?? "not marked done" })
+      }
+      if (what === "start") {
+        // Where its thread's sessions work, so the agent starts in the right repository.
+        const fs = await import("node:fs")
+        const cwd = M.live(t, "sessions").map((x: any) => restore.readOne(x.id)?.cwd).find((c) => c && fs.existsSync(c)) ?? process.cwd()
+        const name = t.meta.value.name
+        const prompt = [
+          `Task from the person's list, in the "${name}" work: ${task.text}`,
+          `Do it, run the checks that cover what you change, and commit. Open a pull request if this repository works that way. Do nothing that cannot be undone (merging, deleting, deploying, sending) unless the person asks.`,
+          `When it is finished, mark it done with crosstalk_work action "note", kind "task", op "done", id "${id}", thread "${name}". If it needs a decision only the person can make, ask them with AskUserQuestion.`,
+        ].join("\n")
+        await request({ op: "tasks", sessionId: session, write: "claim", id, thread: threadId }).catch(() => null)
+        const r = spawnMod.spawnAgents({ task: prompt, name: M.slug(String(task.text), 24) || "task", background: true, cwd, by: session })
+        return print({ ok: r.ok, text: r.text })
+      }
+      return print({ ok: false, error: "--do is add, done or start" })
     }
     // A pull request's row in the pane pressed (mod/draw.tsx prRows): open it, or hand its failing
     // checks to the session that made it (the mod sends it), or to a new background agent when none is open.

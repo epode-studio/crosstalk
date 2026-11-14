@@ -42,6 +42,10 @@ export type Pane = {
   /** With the agents: every pull request, and what just happened. */
   prs?: Running[]
   events?: { text: string; at: number }[]
+  /** The Tasks view's rows (src/ui-extra/pure.ts PaneTask). */
+  tasks?: { key: string; status: 'progress' | 'todo' | 'idle' | 'done'; title: string; line?: string; who?: string; thread?: string; threadId?: string; taskId?: string; sessionId?: string; cost?: string; waiting?: boolean; at: number }[]
+  /** The Log view's lines. */
+  log?: { text: string; at: number; who?: string; thread?: string; kind: 'decision' | 'event' }[]
   /** What waits on the person, most pressing first. */
   inbox?: string[]
   idle?: number
@@ -106,6 +110,10 @@ declare module 'claude-code' {
       inboxOpen: string
       /** The thread pane shows everything ("more" pressed), not only what is open and running. */
       paneMore: boolean
+      /** Main's panel: Inbox, Tasks or Log ('' follows what needs the person). */
+      paneView: '' | 'inbox' | 'tasks' | 'log'
+      /** The Tasks view's row opened in place. */
+      taskOpen: string
     }
   }
 }

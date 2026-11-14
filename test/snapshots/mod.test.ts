@@ -152,6 +152,28 @@ describe("the thread pane", () => {
       inbox: ["a", "b", "c"],
     }
     snapshot("pane-main-60", frame("pane · main · 60 cols", D.paneTree(ELS, MAIN as any, "", NOW), 60, "dark"))
+    // Tasks: sessions and to-dos by status; one opened in place with its choices. Log: by day.
+    const WORK = {
+      ...MAIN,
+      tasks: [
+        { key: "sess:s1", status: "progress", title: "Blacksmith runners", line: "Testing runner images on CI.", who: "probe", sessionId: "s1", cost: "$5.44", at: NOW },
+        { key: "sess:s2", status: "progress", title: "API", line: "asks: Keep the v1 endpoint?", sessionId: "s2", waiting: true, at: NOW },
+        { key: "task:t1:k1", status: "todo", title: "Ask Brian once #3026 is live", thread: "palpable", threadId: "t1", taskId: "k1", at: NOW - 7200_000 },
+        { key: "task:t1:k3", status: "done", title: "Ship the scorebook map", thread: "palpable", threadId: "t1", taskId: "k3", at: NOW - 1800_000 },
+      ],
+      log: [
+        { text: "Agent \"Intent judge\" finished.", at: NOW - 9 * 60_000, kind: "event" },
+        { text: "Shadow mode first, cascade behind a flag", at: NOW - 3 * 3600_000, who: "paul", thread: "palpable", kind: "decision" },
+      ],
+    }
+    const E2 = { ...ELS, Button: "Button" }
+    const asText = (n: any): any =>
+      Array.isArray(n) ? n.map(asText) : n && typeof n === "object" && n.type === "Button"
+        ? { type: "Text", props: { children: [n.props.hotkey ? `${n.props.hotkey}: ` : "", ...[].concat(asText(n.props.children ?? []))] } }
+        : n && typeof n === "object" && n.props ? { ...n, props: { ...n.props, children: asText(n.props.children ?? []) } } : n
+    const noop = () => {}
+    snapshot("pane-tasks-60", frame("pane · tasks · 60 cols", asText(D.paneTree(E2, WORK as any, "", NOW, undefined, { view: "tasks", setView: noop, task: noop, taskOpen: "task:t1:k1" })), 60, "dark"))
+    snapshot("pane-log-60", frame("pane · log · 60 cols", asText(D.paneTree(E2, WORK as any, "", NOW, undefined, { view: "log", setView: noop })), 60, "dark"))
   })
   test("while it loads, and when it cannot show the thread", () => {
     snapshot("pane-loading", [frame("pane · loading", D.paneTree(ELS, null, "", NOW), 60, "dark"), frame("pane · no thread", D.paneTree(ELS, null, 'no thread called "nope"', NOW), 60, "dark")].join("\n"))

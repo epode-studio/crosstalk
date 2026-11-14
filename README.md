@@ -141,6 +141,12 @@ you, it asks.
 - *"Mute jo for an hour."*
 
 **Your work**
+- The panel beside your main session has three views: **Inbox** (`i`, what
+  needs you), **Tasks** (`t`, everything at work: in progress, to do, done
+  today) and **Log** (`l`, what was decided and done, by day). Enter on a
+  session opens it; Enter on a to-do hands it to an agent or marks it done.
+- *"+ update the changelog for 0.2"* in the prompt adds a task to your list,
+  with no reply from Claude. End it with *"! start"* and an agent takes it.
 - *"What did we decide about v1?"* · *"What happened while I was away?"*
 - *"Ship it."* Another agent reviews it first, and anything risky goes out
   behind a switch you turn on step by step.

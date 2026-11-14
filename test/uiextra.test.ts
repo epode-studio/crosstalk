@@ -434,3 +434,41 @@ describe("the panel's summary", () => {
     expect(P.nowSummary({ agents: [] }, 0, now)).toEqual(["No sessions open.", "Nothing waits on you."])
   })
 })
+
+describe("Tasks and Log, the main panel's other views", () => {
+  test("sessions and thread tasks become one list by status; decisions and events one log by day", async () => {
+    const P = await import("../src/ui-extra/pure.ts")
+    const Pane = await import("../src/ui-extra/pane.ts")
+    const M = await import("../src/threads/model.ts")
+    const now = Date.parse("2026-11-14T15:00:00")
+    const t = M.create({ id: "t1", name: "blacksmith-runners", by: "paul", at: now - 3600_000 } as any)
+    const add = (id: string, n: Record<string, unknown>) => ((t.notes as any)[id] = { id, l: 1, by: "paul", ...n })
+    add("recap", { kind: "recap", text: "Testing runner images on CI.", who: "paul", at: now - 600_000 })
+    add("k1", { kind: "task", text: "Ask Brian once #3026 is live", who: "paul", at: now - 7200_000, state: "open" })
+    add("k2", { kind: "task", text: "Write the migration note", who: "paul", at: now - 7200_000, state: "claimed", claimedBy: "marie" })
+    add("k3", { kind: "task", text: "Ship the scorebook map", who: "paul", at: now - 9e6, state: "done", doneBy: "paul", doneAt: now - 1800_000 })
+    add("k4", { kind: "task", text: "from an agent's open list", who: "x", at: now, state: "open", auto: true })
+    add("d1", { kind: "decision", text: "Shadow mode first", who: "paul", at: now - 3 * 3600_000 })
+    const st = { threads: { t1: t } } as any
+    const tasks = Pane.paneTasks([{ name: "probe", thread: "blacksmith-runners", state: "working", sessionId: "s1", cost: "$5.44" }, { name: "docs", state: "idle", idleMin: 40, sessionId: "s2" }], st, now)
+    const g = P.taskSections(tasks)
+    expect(g.map((x) => [x.title, x.items.map((i) => i.title)])).toEqual([
+      ["In progress", ["Blacksmith runners", "Write the migration note"]],
+      ["To do", ["Ask Brian once #3026 is live"]],
+      ["Idle sessions", ["Docs"]],
+      ["Done today", ["Ship the scorebook map"]],
+    ])
+    expect(tasks.find((x) => x.sessionId === "s1")?.line).toBe("Testing runner images on CI.")
+    const log = Pane.paneLog(st, [{ text: "Agent finished.", at: now - 60_000 }], now)
+    expect(log.map((l) => l.kind)).toEqual(["event", "decision"])
+    expect(P.logDays([...log, { text: "old", at: now - 86_400_000, kind: "event" }], now).map((d) => d.day)).toEqual(["Today", "Yesterday"])
+  })
+
+  test("a + prompt is a task; ! start hands it to an agent too", async () => {
+    const P = await import("../src/ui-extra/pure.ts")
+    expect(P.parseCapture("+ update the changelog for 0.2")).toEqual({ text: "update the changelog for 0.2", start: false })
+    expect(P.parseCapture("+ fix the flaky e2e ! start")).toEqual({ text: "fix the flaky e2e", start: true })
+    expect(P.parseCapture("+1 to that")).toBe(null)
+    expect(P.parseCapture("a + b")).toBe(null)
+  })
+})

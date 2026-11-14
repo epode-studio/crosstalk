@@ -189,6 +189,28 @@ hasnt "$PANE" "v1 tokens accepted" "nor its decisions"
 PJSON=$(CROSSTALK_HOME="$E" bun src/cli.ts ui pane --session se --thread auth)
 has "$PJSON" "PANE-RECAP-CANARY" "the pane itself, for the mod, has the thread"
 has "$PJSON" '"flag":"auth-v2","stage":"internal"' "with the feature's flag stage"
+
+echo
+echo "7. tasks: captured, listed, finished"
+CROSSTALK_HOME="$E" bun -e '
+  const { newIdentity } = await import("./src/crypto.ts")
+  const { saveIdentity, saveRelay } = await import("./src/config.ts")
+  saveIdentity({ ...newIdentity("paul"), machine: "desk" })
+  saveRelay(process.argv[1])
+' "$RELAY"
+TID=$(CROSSTALK_HOME="$E" bun -e 'const fs = require("node:fs"); console.log(Object.keys(JSON.parse(fs.readFileSync(process.env.CROSSTALK_HOME + "/threads.json", "utf8")).threads)[0])')
+ADD=$(CROSSTALK_HOME="$E" bun src/cli.ts ui task --session se --do add --text "check the v1 deprecation date")
+has "$ADD" '"threadName":"auth"' "a + prompt's task lands in the session's own thread"
+KID=$(echo "$ADD" | grep -oE '"id":"[^"]+"' | head -1 | cut -d'"' -f4)
+LIST=$(CROSSTALK_HOME="$E" bun src/cli.ts ui pane --session se --thread agents)
+has "$(echo "$LIST" | grep -o '"title":"check the v1 deprecation date"[^}]*')" '"status":"todo"' "it is in the Tasks view, to do"
+has "$LIST" '"kind":"decision"' "and the Log has the thread's decisions"
+DONE=$(CROSSTALK_HOME="$E" bun src/cli.ts ui task --session se --do done --thread "$TID" --id "$KID")
+has "$DONE" '"ok":true' "marked done from the panel"
+LIST=$(CROSSTALK_HOME="$E" bun src/cli.ts ui pane --session se --thread agents)
+has "$(echo "$LIST" | grep -o '"title":"check the v1 deprecation date"[^}]*')" '"status":"done"' "and it moves to Done today"
+NOPE=$(CROSSTALK_HOME="$E" bun src/cli.ts ui task --session se --do start --thread "$TID" --id nope)
+has "$NOPE" "not there any more" "a task that is gone is said so, nothing started"
 stop_daemon "$E"
 
 echo

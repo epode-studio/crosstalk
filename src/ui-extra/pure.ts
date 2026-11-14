@@ -137,6 +137,10 @@ export type PaneModel = {
   /** With the agents: every pull request, and what just happened (checks passed or failed, merges). */
   prs?: PaneRunning[]
   events?: PaneEvent[]
+  /** The Tasks view: sessions at work and tasks in threads, by status. */
+  tasks?: PaneTask[]
+  /** The Log view: decisions and what happened, newest first. */
+  log?: PaneLog[]
   /** What waits on the person, most pressing first, in the order it will be asked (inboxOrder). */
   inbox?: string[]
   /** Agents with nothing to do, counted, not listed. */
@@ -148,6 +152,86 @@ export type PaneModel = {
 }
 
 export type PaneAgent = { name: string; thread?: string; state: "working" | "waiting" | "idle"; forYou?: number; idleMin?: number; background?: boolean; here?: boolean; /** What its own agent is asking, waiting in that tab. */ asks?: string; sessionId?: string; /** What it has cost so far, `$1.20`. */ cost?: string }
+
+/**
+ * One row of the Tasks view: a session at work, or a task in a thread. `status`:
+ * progress (a session working or waiting, or a task someone claimed), todo (an open
+ * task nobody runs yet), idle (a session with nothing to do), done (finished today).
+ */
+export type PaneTask = {
+  /** `sess:<session id>` or `task:<thread id>:<task id>`. */
+  key: string
+  status: "progress" | "todo" | "idle" | "done"
+  title: string
+  /** What it is doing or where it stands, one line: a session's recap, the question it asks. */
+  line?: string
+  /** Who has it: a session's name, a person's. */
+  who?: string
+  thread?: string
+  threadId?: string
+  taskId?: string
+  sessionId?: string
+  cost?: string
+  waiting?: boolean
+  at: number
+}
+
+/** One line of the Log: a decision, or something that happened. */
+export type PaneLog = { text: string; at: number; who?: string; thread?: string; kind: "decision" | "event" }
+
+/** The Tasks view's sections, in a tracker's order. Empty ones are left out. */
+export function taskSections(tasks: readonly PaneTask[]): { key: PaneTask["status"]; title: string; tone: "yellow" | "gray" | "green"; items: PaneTask[] }[] {
+  const by = (s: PaneTask["status"]) => tasks.filter((t) => t.status === s)
+  return [
+    { key: "progress" as const, title: "In progress", tone: "yellow" as const, items: by("progress").sort((a, b) => Number(!!b.waiting) - Number(!!a.waiting) || b.at - a.at) },
+    { key: "todo" as const, title: "To do", tone: "gray" as const, items: by("todo").sort((a, b) => b.at - a.at) },
+    { key: "idle" as const, title: "Idle sessions", tone: "gray" as const, items: by("idle").sort((a, b) => b.at - a.at) },
+    { key: "done" as const, title: "Done today", tone: "green" as const, items: by("done").sort((a, b) => b.at - a.at) },
+  ].filter((g) => g.items.length)
+}
+
+/** The Log by day, newest first: `Today`, `Yesterday`, then the date. */
+export function logDays(log: readonly PaneLog[], now: number): { day: string; items: PaneLog[] }[] {
+  const start = (t: number) => {
+    const d = new Date(t)
+    d.setHours(0, 0, 0, 0)
+    return d.getTime()
+  }
+  const today = start(now)
+  const name = (t: number) => {
+    const s = start(t)
+    if (s === today) return "Today"
+    if (s === today - 86_400_000) return "Yesterday"
+    return new Date(t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
+  }
+  const out: { day: string; items: PaneLog[] }[] = []
+  for (const l of [...log].sort((a, b) => b.at - a.at)) {
+    const d = name(l.at)
+    const last = out.at(-1)
+    if (last && last.day === d) last.items.push(l)
+    else out.push({ day: d, items: [l] })
+  }
+  return out
+}
+
+/** A log line's time of day, `14:05`. */
+export const clock = (t: number) => {
+  const d = new Date(t)
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+}
+
+/**
+ * A prompt that captures a task: `+ update the changelog`, `+ ship it ! start` to hand
+ * it to an agent at once. Null when it is not one.
+ */
+export function parseCapture(text: string): { text: string; start: boolean } | null {
+  const m = /^\+\s+(.+)$/s.exec(text.trim())
+  if (!m) return null
+  let t = m[1]!.replace(/\s+/g, " ").trim()
+  const start = /\s+!\s*start$/i.test(t)
+  if (start) t = t.replace(/\s+!\s*start$/i, "").trim()
+  return t.length >= 3 ? { text: t, start } : null
+}
 
 export type PaneShot = { label: string; path?: string; before?: { file: string; at: number }; after: { file: string; at: number } }
 

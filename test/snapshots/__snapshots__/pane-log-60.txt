@@ -1,0 +1,24 @@
+┌─ pane · log · 60 cols ─────────────────────────────────────┐
+│◢ i: Inbox 3  ·  t: Tasks 3  ·  l: Log                      │
+│                                                            │
+│1 session working: Blacksmith runners.                      │
+│3 things in your inbox, 1 session waiting on you (API).     │
+│Pull requests: 1 failing, 1 ready to review.                │
+│Latest: Agent "Intent judge" finished · 9m                  │
+│                                                            │
+│Today                                                       │
+│  09:51  Agent "Intent judge" finished.                     │
+│  07:00  Decided: Shadow mode first, cascade behind a flag …│
+└────────────────────────────────────────────────────────────┘
+
+styles (dark theme):
+  1 [bold fg=suggestion:#b1b9f9]◢ [/]i: [dim]Inbox 3  ·  [/]t: [dim]Tasks 3  ·  [/]l: [bold]Log[/]
+  2 
+  3 1 session working: Blacksmith runners.
+  4 3 things in your inbox, 1 session waiting on you (API).
+  5 [dim]Pull requests: 1 failing, 1 ready to review.[/]
+  6 [dim]Latest: Agent "Intent judge" finished · 9m[/]
+  7 
+  8 [bold]Today[/]
+  9 [dim]  09:51  [/]Agent "Intent judge" finished.
+ 10 [dim]  07:00  [/][fg=green]Decided: [/]Shadow mode first, cascade behind a flag[dim] …[/]

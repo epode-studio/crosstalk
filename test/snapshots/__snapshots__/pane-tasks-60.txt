@@ -1,0 +1,42 @@
+┌─ pane · tasks · 60 cols ───────────────────────────────────┐
+│◢ i: Inbox 3  ·  t: Tasks 3  ·  l: Log                      │
+│                                                            │
+│1 session working: Blacksmith runners.                      │
+│3 things in your inbox, 1 session waiting on you (API).     │
+│Pull requests: 1 failing, 1 ready to review.                │
+│Latest: Agent "Intent judge" finished · 9m                  │
+│                                                            │
+│◐ In progress 2                                             │
+│  ❓ API                                                     │
+│    asks: Keep the v1 endpoint?                             │
+│  ● Blacksmith runners $5.44                                │
+│    Testing runner images on CI.                            │
+│                                                            │
+│○ To do 1                                                   │
+│  ○ Ask Brian once #3026 is live · palpable 2h              │
+│1: Hand to an agent   2: Mark done                          │
+│                                                            │
+│✓ Done today 1                                              │
+│  ✓ Ship the scorebook map · palpable 30m                   │
+└────────────────────────────────────────────────────────────┘
+
+styles (dark theme):
+  1 [bold fg=suggestion:#b1b9f9]◢ [/]i: [dim]Inbox 3  ·  [/]t: [bold]Tasks 3[/][dim]  ·  [/]l: [dim]Log[/]
+  2 
+  3 1 session working: Blacksmith runners.
+  4 3 things in your inbox, 1 session waiting on you (API).
+  5 [dim]Pull requests: 1 failing, 1 ready to review.[/]
+  6 [dim]Latest: Agent "Intent judge" finished · 9m[/]
+  7 
+  8 [fg=yellow]◐[/] [bold]In progress[/] [dim]2[/]
+  9 [fg=yellow]  ❓ [/]API
+ 10 [dim]    asks: Keep the v1 endpoint?[/]
+ 11 [fg=yellow]  ● [/]Blacksmith runners[dim] $5.44[/]
+ 12 [dim]    Testing runner images on CI.[/]
+ 13 
+ 14 [fg=gray]○[/] [bold]To do[/] [dim]1[/]
+ 15 [fg=gray]  ○ [/][bold]Ask Brian once #3026 is live[/][dim] · palpable 2h[/]
+ 16 1: Hand to an agent   2: Mark done
+ 17 
+ 18 [fg=green]✓[/] [bold]Done today[/] [dim]1[/]
+ 19 [fg=green]  ✓ [/][dim]Ship the scorebook map · palpable 30m[/]
