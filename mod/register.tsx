@@ -885,6 +885,9 @@ export const register: Register = on => {
     // crosstalk_work action "qr" too: its QR code is drawn in the pane (src/urls/history/phone.ts).
     if (/__crosstalk_work$/.test(e.tool) && ['pane', 'qr'].includes(String((e as { action?: unknown }).action)) && !ran.deny && !ran.isError && interactive) {
       const thread = typeof (e as { thread?: unknown }).thread === 'string' ? ((e as { thread?: string }).thread as string) : undefined
+      // "show me my tasks", "show me the log": main's panel, on that view.
+      const view = /^(my )?tasks$/i.test(thread ?? '') ? 'tasks' : /^(the )?log$/i.test(thread ?? '') ? 'log' : /^(my )?inbox$/i.test(thread ?? '') ? 'inbox' : ''
+      if (view) void update($, paneView, () => view as 'tasks' | 'log' | 'inbox')
       void openPane($, thread)
     }
     return ran

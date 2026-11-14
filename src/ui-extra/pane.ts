@@ -75,7 +75,7 @@ export type PaneOut = { ok: true; pane: PaneModel } | { ok: false; error: string
 
 /** The pane for a thread by name, or this session's own. */
 /** Thread names that mean "every agent", not a thread. */
-export const AGENTS = /^(agents?|all|everything|sessions|my agents|all my agents|overview)$/i
+export const AGENTS = /^(agents?|all|everything|sessions|my agents|all my agents|overview|(my )?tasks|(the )?log|(my )?inbox)$/i
 
 /** Every agent on this machine, as a pane of its own. */
 /**
