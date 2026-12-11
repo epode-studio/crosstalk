@@ -1,11 +1,21 @@
 {
   "name": "epode",
-  "owner": { "name": "Paul Nylund" },
+  "owner": {
+    "name": "Paul Nylund"
+  },
   "plugins": [
     {
       "name": "crosstalk",
       "source": "./",
       "description": "Messaging between different people's Claude Code sessions, with presence, context slices and an interruption model built for rooms."
+    },
+    {
+      "name": "smooth-shell",
+      "source": {
+        "source": "github",
+        "repo": "epode-studio/smooth-shell"
+      },
+      "description": "Claude's terminal never hangs: Touch ID for sudo, logins in a real Terminal window, no editor or pager traps."
     }
   ]
 }
