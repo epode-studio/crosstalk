@@ -1,11 +1,21 @@
 {
   "name": "epode",
-  "owner": { "name": "Paul Nylund" },
+  "owner": {
+    "name": "Paul Nylund"
+  },
   "plugins": [
     {
       "name": "crosstalk",
       "source": "./",
       "description": "Messaging between different people's Claude Code sessions, with presence, context slices and an interruption model built for rooms."
+    },
+    {
+      "name": "touche",
+      "source": {
+        "source": "github",
+        "repo": "epode-studio/touche"
+      },
+      "description": "Touch to continue: Claude Code stops getting stuck on passwords, keys and sign-ins."
     }
   ]
 }
