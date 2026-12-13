@@ -380,7 +380,7 @@ main > section { padding: 0 var(--gutter); margin-bottom: var(--space); }
 .compare th, .compare td { padding: 14px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
 .compare thead th { font-weight: 400; font-family: var(--font-heading); font-size: 17px; }
 .compare thead small { display: block; margin-top: 4px; font-family: var(--font-text); font-size: 12px; opacity: 0.55; }
-.compare tbody th { font-weight: 400; opacity: 0.6; width: 22%; }
+.compare tbody th { font-weight: 400; color: rgba(11, 11, 11, 0.6); width: 22%; }
 .compare .us { background: var(--card); }
 .compare thead .us { border-radius: 16px 16px 0 0; color: var(--delphinium); }
 .compare tbody tr:last-child .us { border-radius: 0 0 16px 16px; }
