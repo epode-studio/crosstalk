@@ -1,0 +1,386 @@
+/* The epode look, as on the cambia site: white paper, near-black
+   ink, warm off-white tiles with large rounded corners in a bento grid,
+   NB International for headings and Fabric Sans for text. */
+@font-face {
+  font-family: 'NB International';
+  src: url('/fonts/NBInternationalPro-Lig.woff2') format('woff2');
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'NB International';
+  src: url('/fonts/NBInternationalPro-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fabric Sans';
+  src: url('/fonts/FabricSansWeb-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --ink: #0b0b0b;
+  --paper: #ffffff;
+  --card: #f2f1ee;
+  --line: rgba(11, 11, 11, 0.12);
+  --faint: rgba(11, 11, 11, 0.08);
+  --delphinium: #4878d8;
+  --font-heading: 'NB International', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-text: 'Fabric Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --gutter: 14px;
+  --radius: 32px;
+  --bar-pad: 32px;
+  --space: clamp(120px, 14vw, 220px);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (max-width: 600px) {
+  :root { --gutter: 10px; --radius: 20px; --bar-pad: 20px; }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+html, body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: #fff36b; }
+
+a { color: inherit; }
+
+h1, h2, h3 { font-family: var(--font-heading); font-weight: 400; }
+
+h2 {
+  font-size: clamp(32px, 4.4vw, 64px);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  margin-bottom: clamp(32px, 4vw, 56px);
+}
+
+h3 { font-size: clamp(20px, 1.8vw, 26px); line-height: 1.15; letter-spacing: -0.015em; }
+
+.overline { display: block; font-size: 14px; opacity: 0.5; }
+
+/* Wordmark left, links right. */
+.bar {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--bar-pad);
+}
+
+.wordmark { display: block; text-decoration: none; }
+.wordmark img { display: block; height: 22px; width: auto; }
+
+.bar nav { display: flex; align-items: center; gap: 24px; font-size: 15px; }
+.bar nav a { text-decoration: none; }
+
+.pill { padding: 10px 20px; border-radius: 999px; background: var(--ink); color: var(--paper); }
+
+main > section { padding: 0 var(--gutter); margin-bottom: var(--space); }
+
+.hero { padding-top: clamp(80px, 12vw, 200px) !important; margin-bottom: clamp(64px, 8vw, 120px) !important; }
+
+.hero h1 {
+  max-width: 13ch;
+  font-size: clamp(48px, 8vw, 132px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  color: var(--delphinium);
+}
+
+.hero .lede {
+  margin-top: clamp(24px, 3vw, 40px);
+  max-width: 34ch;
+  font-size: clamp(17px, 1.3vw, 20px);
+  line-height: 1.45;
+  color: var(--muted, #6b6b6b);
+}
+
+/* Rounded panel, as in the epode work grid. */
+.tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+/* White pill in the bottom-left corner of a tile. */
+.label {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 14px;
+}
+
+/* ---------- Before and with Touché ---------- */
+
+.moments { display: grid; gap: clamp(48px, 6vw, 96px); }
+
+.moment .overline { margin-bottom: 16px; }
+
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); }
+
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-height: clamp(380px, 32vw, 460px);
+  padding: clamp(72px, 6vw, 88px) clamp(24px, 3vw, 40px) clamp(24px, 3vw, 40px);
+}
+
+.side .label { top: 20px; bottom: auto; left: 20px; }
+.label.is-blue { background: var(--delphinium); color: var(--paper); }
+
+.before { background: none; border: 1px solid var(--line); }
+
+/* Terminals laid out in space, with what travels between them. Yours have
+   a blue dot, Marie's an orange one. */
+:root { --marie: #e07a3f; }
+
+.side { align-items: stretch; gap: 14px; }
+
+.scene { display: grid; justify-items: center; }
+
+.terms { display: grid; gap: 12px; width: min(100%, 420px); }
+.terms.n2 { grid-template-columns: 1fr 1fr; }
+
+.term {
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--paper);
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(11, 11, 11, 0.12);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.before .term { box-shadow: none; }
+
+.term-bar { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-size: 11.5px; color: rgba(255, 255, 255, 0.6); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.term-bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--delphinium); }
+.term.is-marie .term-bar i { background: var(--marie); }
+
+.term-body { display: grid; gap: 4px; padding: 10px 12px 12px; }
+.tl { display: grid; grid-template-columns: 14px 1fr; }
+.tl b { font-weight: 400; opacity: 0.5; }
+.tl.m2, .tl.m2 b { color: #8fb0f0; opacity: 1; }   /* ◆ arrived through crosstalk */
+.tl.m3 b, .tl.m4, .tl.m4 b { color: #f0a070; opacity: 1; } /* ? waiting, ! broke */
+
+/* The gap between rows: a live wire with a message moving along it, or,
+   "today", a dashed gap you cross by hand (or that nothing crosses). */
+.link { display: grid; justify-items: center; gap: 6px; padding: 10px 0; }
+.wire { position: relative; width: 2px; height: 44px; background: var(--delphinium); border-radius: 2px; }
+.wire i { position: absolute; left: 50%; top: 0; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--delphinium); box-shadow: 0 0 0 4px rgba(72, 120, 216, 0.18); }
+.link-label { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--paper); color: var(--delphinium); }
+
+.link.manual .wire { width: 0; background: none; border-left: 2px dashed var(--line); }
+.link.manual .wire i { display: none; }
+.link.manual .link-label { background: none; color: inherit; opacity: 0.55; }
+.link.none .wire { opacity: 0.5; }
+
+.then {
+  margin-top: auto;
+  padding-top: 8px;
+  max-width: 32ch;
+  font-family: var(--font-heading);
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.25;
+  opacity: 0.55;
+}
+
+/* The message travels down the wire; on a two-way wire it goes up, then
+   comes back down. Without motion the dot rests mid-wire. */
+.wire i { top: calc(50% - 5px); }
+@media (prefers-reduced-motion: no-preference) {
+  .after .wire i { animation: travel 2.4s var(--ease) infinite; }
+  .after .both .wire i { animation: travel-both 4s ease-in-out infinite; }
+}
+@keyframes travel {
+  0% { top: -5px; opacity: 0; }
+  15% { opacity: 1; }
+  80% { top: calc(100% - 5px); opacity: 1; }
+  100% { top: calc(100% - 5px); opacity: 0; }
+}
+@keyframes travel-both {
+  0%, 5% { top: calc(100% - 5px); }
+  45%, 55% { top: -5px; }
+  95%, 100% { top: calc(100% - 5px); }
+}
+
+@media (max-width: 800px) {
+  .pair { grid-template-columns: 1fr; }
+  .side { min-height: 0; }
+  .then { margin-top: 8px; }
+}
+
+.facts {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gutter);
+  margin-top: clamp(56px, 7vw, 112px);
+}
+
+.facts li {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  max-width: 18ch;
+  font-family: var(--font-heading);
+  font-size: clamp(22px, 2.4vw, 34px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+@media (max-width: 800px) {
+  .facts { grid-template-columns: 1fr; gap: 32px; }
+}
+
+/* ---------- Get started ---------- */
+
+.steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--gutter);
+}
+
+.steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 280px;
+  padding: clamp(24px, 3vw, 40px);
+}
+
+.steps .num {
+  font-family: var(--font-heading);
+  font-size: clamp(40px, 4vw, 64px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  opacity: 0.25;
+}
+
+.steps .copy { margin-top: auto; }
+
+.steps li.hint { background: none; border: 1px solid var(--line); justify-content: flex-end; }
+
+.steps li.hint p {
+  max-width: 20ch;
+  font-family: var(--font-heading);
+  font-size: clamp(20px, 1.8vw, 26px);
+  line-height: 1.2;
+  opacity: 0.6;
+}
+
+@media (max-width: 1100px) {
+  .steps { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 600px) {
+  .steps { grid-template-columns: 1fr; }
+  .steps li { min-height: 0; }
+}
+
+/* A click-to-copy line: a command in monospace or a prompt in text. */
+.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  max-width: 100%;
+  padding: 12px 14px 12px 18px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tile .copy { background: var(--paper); }
+.copy.code span { font-family: var(--font-mono); font-size: 14px; }
+
+.copy em {
+  flex: none;
+  font-style: normal;
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--card);
+  opacity: 0.7;
+}
+
+.copy:hover em { opacity: 1; }
+
+.prompt-list { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* ---------- Footer ---------- */
+
+.footer {
+  margin: 0 var(--gutter) var(--gutter);
+  padding: clamp(32px, 5vw, 72px) clamp(32px, 5vw, 72px) clamp(24px, 3vw, 40px);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.footer-cols {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.footer-cols .overline { margin-bottom: 10px; }
+.footer-cols ul { list-style: none; }
+
+.footer-mark { display: block; margin-top: clamp(56px, 8vw, 120px); }
+.footer-mark img { display: block; width: 100%; height: auto; }
+
+@media (max-width: 700px) {
+  .footer-cols { grid-template-columns: 1fr; }
+  .bar nav a:not(.pill) { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: 0.01s !important; }
+}
+
+
+/* ---------- Copy feedback (live region beside the button) ---------- */
+
+.copy-wrap { position: relative; display: inline-flex; max-width: 100%; }
+.steps .copy-wrap { margin-top: auto; }
+.copy { min-block-size: 44px; }
+.copy[data-copied] em { background: var(--delphinium); color: var(--paper); opacity: 1; }
+.tip { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+
+/* ---------- Compared with the alternatives ---------- */
+.compare-wrap { overflow-x: auto; }
+.compare { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 15px; line-height: 1.4; }
+.compare th, .compare td { padding: 14px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.compare thead th { font-weight: 400; font-family: var(--font-heading); font-size: 17px; }
+.compare thead small { display: block; margin-top: 4px; font-family: var(--font-text); font-size: 12px; opacity: 0.55; }
+.compare tbody th { font-weight: 400; opacity: 0.6; width: 22%; }
+.compare .us { background: var(--card); }
+.compare thead .us { border-radius: 16px 16px 0 0; color: var(--delphinium); }
+.compare tbody tr:last-child .us { border-radius: 0 0 16px 16px; }
