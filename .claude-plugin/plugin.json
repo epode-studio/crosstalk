@@ -1,7 +1,7 @@
 {
   "name": "crosstalk",
   "version": "0.2.26",
-  "description": "Messaging between different people's Claude Code sessions, with presence, context slices and an interruption model built for rooms.",
+  "description": "The open-source middle manager for Claude Code: messages between your own and your team's agent sessions, across computers, end-to-end encrypted.",
   "author": {
     "name": "Paul Nylund"
   },
