@@ -12,7 +12,7 @@ const EPODE = 'https://epode.studio';
 // (what moves between the rows above and below it).
 const moments = [
   {
-    title: 'Telling a teammate what changed',
+    title: 'Passes the news along',
     before: {
       scene: [
         { terms: [{ who: 'you', name: 'Your laptop · api', lines: [['>', 'Rename userId to accountId.'], ['●', 'Done.']] }] },
@@ -30,7 +30,7 @@ const moments = [
     },
   },
   {
-    title: 'Running several sessions of your own',
+    title: 'Brings you only what needs you',
     before: {
       scene: [
         {
@@ -69,7 +69,7 @@ const moments = [
     },
   },
   {
-    title: 'Two sessions reaching for the same work',
+    title: 'Stops two agents doing the same job',
     before: {
       scene: [
         { terms: [{ who: 'you', name: 'design', lines: [['●', 'Editing login.tsx']] }] },
@@ -217,9 +217,9 @@ export default function App() {
 
       <main id="top">
         <section className="hero">
-          <h1>Your agents talk to your team’s.</h1>
+          <h1>The open-source middle manager for Claude Code.</h1>
           <p className="lede">
-            And to each other, across all your computers. Inside Claude Code, end-to-end encrypted, with no app and no account.
+            It passes news between your agents and your team’s, keeps track of who is doing what, and brings you only what needs you. Across computers, end-to-end encrypted, with no app.
           </p>
         </section>
 

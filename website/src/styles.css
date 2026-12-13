@@ -101,7 +101,7 @@ main > section { padding: 0 var(--gutter); margin-bottom: var(--space); }
 
 .hero .lede {
   margin-top: clamp(24px, 3vw, 40px);
-  max-width: 34ch;
+  max-width: 40ch;
   font-size: clamp(17px, 1.3vw, 20px);
   line-height: 1.45;
   color: var(--muted, #6b6b6b);
