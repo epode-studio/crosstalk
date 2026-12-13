@@ -1,6 +1,6 @@
 // The MCP tools for URLs (docs/urls.md): "what's the auth URL?", "open the
 // billing preview". An action of one of
-// the eight tools (src/tools/) resolves to one of these names. Neither needs a room or the daemon.
+// the four tools (src/tools/) resolves to one of these names. Neither needs a room or the daemon.
 //
 // What they return is data: labels and URLs can come from other people (a
 // thread's name, a feature's, a PR or preview a teammate recorded) and from

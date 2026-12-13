@@ -1,6 +1,6 @@
 // MCP tools for everything that used to need a slash command, and for the
 // pane, the editor, the digest and the standup. An action of one of
-// the eight tools (src/tools/) resolves to one of these names.
+// the four tools (src/tools/) resolves to one of these names.
 //
 // Each description is written so an agent calls it from the person's plain
 // words ("mute jo", "show me auth", "marie gave me words: …", "is crosstalk

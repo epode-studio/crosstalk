@@ -1,6 +1,6 @@
 // The session manager's MCP tools: close, find, resume, rename, move, pop out
 // and send to the background, here or on another of the user's own machines.
-// src/tools/ resolves an action of one of the eight tools to one of these names and calls callTool.
+// src/tools/ resolves an action of one of the four tools to one of these names and calls callTool.
 // Each is plain language for what the person asks; each that ends or changes
 // a session is confirmed by them first (control.ts gate).
 

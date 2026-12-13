@@ -1,6 +1,6 @@
 // The terminal workspace's MCP tools: new agents, watching a background one,
 // and cleaning up finished worktrees. src/tools/ resolves an action of the
-// eight tools to one of these names and calls callTool. None needs a room or the daemon.
+// four tools to one of these names and calls callTool. None needs a room or the daemon.
 
 import * as spawn from "../spawn.ts"
 import * as cleanup from "../cleanup.ts"

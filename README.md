@@ -829,8 +829,8 @@ links to where it is written down in full.
 - **The mod** is what draws the cards, pickers, pane and status line, inside
   Claude Code's own UI, and keeps a message out of the model until you hand it
   over (`mod/`). Without it, crosstalk falls back to plain hooks.
-- **Eight MCP tools**, each with an action: `thread`, `say`, `work`, `look`,
-  `ship`, `people`, `answer`, `doctor`. [Tools](docs/tools.md).
+- **Four MCP tools**, each with an action: `crosstalk_sessions`,
+  `crosstalk_work`, `crosstalk_inbox`, `crosstalk_people`. [Tools](docs/tools.md).
 - **Rooms** are how the protocol groups people joined with words; you never
   meet one. [Architecture](docs/architecture.md).
 

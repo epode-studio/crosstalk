@@ -113,7 +113,7 @@ rest.
 ```
 src/daemon.ts    relay link, routing, triage, injection
 src/server.ts    the MCP server, channel push
-src/tools/       the eight MCP tools and the action each resolves to
+src/tools/       the four MCP tools and the action each resolves to
 src/link.ts      encrypted channel to the relay
 src/rooms.ts     how the protocol groups people joined with words: invitations, keys
 src/threads/     threads: the model (notes, features, …), the file, sealing, the ref

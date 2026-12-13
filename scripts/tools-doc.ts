@@ -46,7 +46,7 @@ const out: string[] = [
   "# Tools",
   "",
   "The MCP server advertises these. Every agent gets the same set, whether it",
-  "reached crosstalk through the plugin or through MCP alone. There are eight,",
+  "reached crosstalk through the plugin or through MCP alone. There are four,",
   "each with an `action`, rather than one per feature: every definition is in",
   "every session's context on every turn (docs/design/next-generation.md,",
   '"Three nouns").',

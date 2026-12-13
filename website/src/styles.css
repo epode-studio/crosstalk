@@ -384,3 +384,9 @@ main > section { padding: 0 var(--gutter); margin-bottom: var(--space); }
 .compare .us { background: var(--card); }
 .compare thead .us { border-radius: 16px 16px 0 0; color: var(--delphinium); }
 .compare tbody tr:last-child .us { border-radius: 0 0 16px 16px; }
+
+/* On a phone the table scrolls sideways; the question column stays put. */
+@media (max-width: 800px) {
+  .compare { min-width: 640px; font-size: 14px; }
+  .compare tbody th, .compare thead td { position: sticky; left: 0; z-index: 1; background: var(--paper); width: 120px; }
+}

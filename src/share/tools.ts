@@ -1,6 +1,6 @@
 // The MCP tools for sharing a running server (docs/urls.md, "Sharing"):
 // "show marie the auth page", "stop sharing it", "what am I sharing?".
-// src/tools/ resolves an action of one of the eight tools to one of these names and calls callTool.
+// src/tools/ resolves an action of one of the four tools to one of these names and calls callTool.
 // The daemon does the work: it holds the peers and the relay link.
 
 import { ensureDaemon, request } from "../client.ts"

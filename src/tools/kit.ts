@@ -1,4 +1,4 @@
-// What each of the eight tools (src/tools/index.ts) is made of: a definition
+// What each of the four tools (src/tools/index.ts) is made of: a definition
 // the MCP server lists, and a route from its action to one of the handlers in
 // legacy.ts. A route only picks the handler and renames fields; it decides
 // nothing, so every check stays where it was.

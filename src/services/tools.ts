@@ -1,6 +1,6 @@
 // The MCP tools for services (docs/services.md): run something long-running
 // so it outlives this session, list them, read a log, stop one. An action of one of
-// the eight tools (src/tools/) resolves to one of these names. None needs a
+// the four tools (src/tools/) resolves to one of these names. None needs a
 // room or the daemon.
 
 import path from "node:path"

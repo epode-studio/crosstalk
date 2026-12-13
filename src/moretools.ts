@@ -1,6 +1,6 @@
 // MCP tools for disk, team install, local stats and leaving a thread
 // (src/extras.ts runs them in the daemon). An action of one of
-// the eight tools (src/tools/) resolves to one of these names.
+// the four tools (src/tools/) resolves to one of these names.
 
 import { request } from "./client.ts"
 

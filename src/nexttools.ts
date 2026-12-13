@@ -1,6 +1,6 @@
 // MCP tools for the main session, standing rules, conflicts between threads
 // and first use in a repo. An action of one of
-// the eight tools (src/tools/) resolves to one of these names. Each is plain language for something the mod
+// the four tools (src/tools/) resolves to one of these names. Each is plain language for something the mod
 // also offers as a picker, so a session without the mod loses nothing.
 
 import { ensureDaemon, request } from "./client.ts"

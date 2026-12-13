@@ -1,5 +1,5 @@
 // The MCP tools for screenshots (docs/urls.md, "Screenshots as evidence").
-// src/tools/ resolves an action of one of the eight tools to one of these names and calls callTool.
+// src/tools/ resolves an action of one of the four tools to one of these names and calls callTool.
 // Neither needs a room or the daemon.
 
 import * as S from "./index.ts"

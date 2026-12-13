@@ -1,4 +1,4 @@
-// The handlers behind crosstalk's eight tools, keyed by the names the tools had
+// The handlers behind crosstalk's four tools, keyed by the names the tools had
 // when there was one per feature (crosstalk_send, crosstalk_serve, …). Those
 // names are internal now: the MCP server lists only the eight in
 // src/tools/index.ts, and each of their actions resolves to one of these. The

@@ -3,7 +3,7 @@
   "version": "0.2.26",
   "type": "module",
   "license": "MIT",
-  "description": "Messaging between two people's Claude Code sessions",
+  "description": "The open-source middle manager for Claude Code: messages between your own and your team's agent sessions, across computers, end-to-end encrypted",
   "repository": {
     "type": "git",
     "url": "https://github.com/epode-studio/crosstalk.git"

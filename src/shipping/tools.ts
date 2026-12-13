@@ -1,6 +1,6 @@
 // Shipping's MCP tools. Each is one `ship` request to the daemon; the daemon's
 // engine (src/shipping/engine.ts) does the work. An action of one of
-// the eight tools (src/tools/) resolves to one of these names.
+// the four tools (src/tools/) resolves to one of these names.
 
 import { request } from "../client.ts"
 
