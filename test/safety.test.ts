@@ -310,7 +310,7 @@ describe("8. unattended restores never type keys into whatever is in front", () 
   test("Cmd-T in Terminal.app: only a tab that did not exist before is typed into, and none is left empty", () => {
     const s = R.appleTerminalScript(["claude a", "claude b"], true)
     const i = s.indexOf(`key code 17`)
-    expect(s.slice(0, i)).toContain("if not frontmost then error")
+    expect(s.slice(0, i)).toContain("if not crosstalkFront then error")
     expect(s.slice(0, i)).toContain("set end of crosstalkSeen to (tty of t)") // every tab before, by tty
     const after = s.slice(i)
     const found = after.indexOf("crosstalkSeen does not contain crosstalkT then set crosstalkNewTab")

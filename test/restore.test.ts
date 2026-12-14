@@ -256,7 +256,7 @@ describe("Terminal.app", () => {
     const s = R.appleTerminalScript(["claude a", "claude b", "claude c"], true)
     const i = s.indexOf(`key code 17`)
     expect(s.slice(0, i)).toContain(`set frontmost of process "Terminal" to true`)
-    expect(s.slice(0, i).indexOf("set frontmost")).toBeLessThan(s.slice(0, i).indexOf("if not frontmost then error"))
+    expect(s.slice(0, i).indexOf("set frontmost")).toBeLessThan(s.slice(0, i).indexOf("if not crosstalkFront then error"))
     const windows = (x: string) => x.split("\n").filter((l) => /do script "[^"]*"\s*$/.test(l.trim())).length
     expect(windows(s)).toBe(1) // one window at most
     const into = R.appleIntoWindowScript(["claude a", "claude b"], 5, true)
