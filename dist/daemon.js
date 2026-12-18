@@ -5752,7 +5752,9 @@ function appleIntoWindowScript(cmds, window, tabs) {
     `	if not (exists window id ${window}) then`,
     `		set crosstalkNew to true`,
     `	else`,
-    `		set index of window id ${window} to 1`,
+    `		try`,
+    `			set index of window id ${window} to 1`,
+    `		end try`,
     `		activate`,
     `	end if`,
     `end tell`
@@ -5839,19 +5841,31 @@ function appleFirstLines(c) {
     `end tell`
   ];
 }
+function frontLines(app, indent = "") {
+  return [
+    `set crosstalkFront to false`,
+    `try`,
+    `	tell application "System Events" to set crosstalkFront to (frontmost of process ${asq(app)})`,
+    `on error`,
+    `	set crosstalkFront to (frontmost of application ${asq(app)})`,
+    `end try`
+  ].map((l) => indent + l);
+}
 function appleNewTabLines(c) {
   return [
     `		delay 0.3`,
     `		repeat 10 times`,
-    `			if frontmost of application "Terminal" then exit repeat`,
+    ...frontLines("Terminal", "\t\t\t"),
+    `			if crosstalkFront then exit repeat`,
     `			tell application "Terminal" to activate`,
     `			try`,
     `				tell application "System Events" to set frontmost of process "Terminal" to true`,
     `			end try`,
     `			delay 0.3`,
     `		end repeat`,
+    ...frontLines("Terminal", "\t\t"),
+    `		if not crosstalkFront then error "Terminal is not in front" number 1001`,
     `		tell application "Terminal"`,
-    `			if not frontmost then error "Terminal is not in front" number 1001`,
     `			set crosstalkSeen to {}`,
     `			repeat with w in windows`,
     `				repeat with t in tabs of w`,
@@ -16881,14 +16895,16 @@ function appleCloseIdleTabScript(tty, mark = "claude") {
     `	activate`,
     `end tell`,
     `repeat 10 times`,
-    `	if frontmost of application "Terminal" then exit repeat`,
+    ...frontLines("Terminal", "\t"),
+    `	if crosstalkFront then exit repeat`,
     `	try`,
     `		tell application "System Events" to set frontmost of process "Terminal" to true`,
     `	end try`,
     `	delay 0.2`,
     `end repeat`,
+    ...frontLines("Terminal"),
+    `if not crosstalkFront then return "not-front"`,
     `tell application "Terminal"`,
-    `	if not frontmost then return "not-front"`,
     `	if (tty of selected tab of front window) is not ${q} then return "not-front"`,
     `	if busy of selected tab of front window then return "busy"`,
     `end tell`,
@@ -16898,7 +16914,20 @@ function appleCloseIdleTabScript(tty, mark = "claude") {
   ].join(`
 `);
 }
-var appleWindowCountScript = [`if application "Terminal" is running then`, `	tell application "Terminal" to return (count of windows) as text`, `end if`, `return "0"`].join(`
+var appleWindowCountScript = [
+  `if application "Terminal" is running then`,
+  `	set AppleScript's text item delimiters to ","`,
+  `	set crosstalkSeen to {}`,
+  `	tell application "Terminal"`,
+  `		repeat with w in windows`,
+  `			set b to (bounds of w) as text`,
+  `			if crosstalkSeen does not contain b then set end of crosstalkSeen to b`,
+  `		end repeat`,
+  `	end tell`,
+  `	return (count of crosstalkSeen) as text`,
+  `end if`,
+  `return "0"`
+].join(`
 `);
 var appleMergeScript = [
   `tell application "Terminal" to activate`,

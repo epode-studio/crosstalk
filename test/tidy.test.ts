@@ -81,6 +81,11 @@ describe("similar sessions", () => {
 })
 
 describe("tabs", () => {
+  test("Terminal windows are counted by their bounds: Terminal's scripting lists each tab as a window", () => {
+    const s = TD.appleWindowCountScript
+    expect(s).toContain("bounds of w")
+    expect(s).not.toContain("return (count of windows)")
+  })
   test("Terminal.app: a Claude tab running nothing, by its tty, closed with Cmd-W only once it is in front", () => {
     const s = TD.appleCloseIdleTabScript("/dev/ttys004")
     expect(s.startsWith(`if application "Terminal" is not running then return ""`)).toBe(true)
@@ -90,7 +95,7 @@ describe("tabs", () => {
     expect(s).not.toContain(`keystroke "w"`)
     expect(s.indexOf(`if busy of t then return "busy"`)).toBeLessThan(key)
     expect(s.indexOf(`does not contain "claude" then return "not-claude"`)).toBeLessThan(key) // full-screen Claude leaves no banner
-    expect(s.indexOf(`if not frontmost then return "not-front"`)).toBeLessThan(key)
+    expect(s.indexOf(`if not crosstalkFront then return "not-front"`)).toBeLessThan(key)
     expect(s.indexOf(`(tty of selected tab of front window) is not "/dev/ttys004" then return "not-front"`)).toBeLessThan(key)
     expect(s).not.toContain(`do script "exit"`) // a profile may keep the tab open after the shell exits
   })

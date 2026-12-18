@@ -641,7 +641,9 @@ export function appleIntoWindowScript(cmds: string[], window: number, tabs: bool
     `\tif not (exists window id ${window}) then`,
     `\t\tset crosstalkNew to true`,
     `\telse`,
-    `\t\tset index of window id ${window} to 1`,
+    `\t\ttry`,
+    `\t\t\tset index of window id ${window} to 1`,
+    `\t\tend try`,
     `\t\tactivate`,
     `\tend if`,
     `end tell`,
@@ -802,21 +804,39 @@ export function appleFirstLines(c: string): string[] {
   ]
 }
 
+/**
+ * Sets crosstalkFront to whether the app is in front, as System Events sees it.
+ * Terminal's own \`frontmost\` stays false for seconds after \`activate\` in the
+ * same script (macOS 27), while System Events already reports it in front.
+ */
+export function frontLines(app: string, indent = ""): string[] {
+  return [
+    `set crosstalkFront to false`,
+    `try`,
+    `\ttell application "System Events" to set crosstalkFront to (frontmost of process ${asq(app)})`,
+    `on error`,
+    `\tset crosstalkFront to (frontmost of application ${asq(app)})`,
+    `end try`,
+  ].map((l) => indent + l)
+}
+
 export function appleNewTabLines(c: string): string[] {
   return [
     `\t\tdelay 0.3`,
     // Bring Terminal to the front first: after System Settings, or from a
     // detached waiter, macOS may not let \`activate\` alone take focus.
     `\t\trepeat 10 times`,
-    `\t\t\tif frontmost of application "Terminal" then exit repeat`,
+    ...frontLines("Terminal", "\t\t\t"),
+    `\t\t\tif crosstalkFront then exit repeat`,
     `\t\t\ttell application "Terminal" to activate`,
     `\t\t\ttry`,
     `\t\t\t\ttell application "System Events" to set frontmost of process "Terminal" to true`,
     `\t\t\tend try`,
     `\t\t\tdelay 0.3`,
     `\t\tend repeat`,
+    ...frontLines("Terminal", "\t\t"),
+    `\t\tif not crosstalkFront then error "Terminal is not in front" number 1001`,
     `\t\ttell application "Terminal"`,
-    `\t\t\tif not frontmost then error "Terminal is not in front" number 1001`,
     // Every tab there is now, by its tty: the new one is the tab that was not here before.
     `\t\t\tset crosstalkSeen to {}`,
     `\t\t\trepeat with w in windows`,

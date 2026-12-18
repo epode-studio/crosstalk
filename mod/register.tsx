@@ -417,7 +417,9 @@ async function maybeRaise($: EngineInterface) {
     // prompt, and is offered only after two quiet minutes. A question for the person (kind ask) and what blocks an
     // agent still ask at once.
     const quietNow = (await $.clock.now()) - lastTurnEnd >= MESSAGE_AFTER_MS
-    const candidates = all.filter(i => raisable(i) && !i.id.startsWith('open:') && !i.id.startsWith('you:') && !(i.kind === 'message' && !mainTotals && !quietNow))
+    // A tackle item is the person's yes already given: it goes to the agent above, after the quiet wait, and is
+    // never put to the person again as a question of its own.
+    const candidates = all.filter(i => raisable(i) && !/^(open|you|tackle):/.test(i.id) && !(i.kind === 'message' && !mainTotals && !quietNow))
     // Calm (src/attention/calm.ts): what stops an agent comes at once; the rest waits for a
     // decision window, and not at all in focus or away. A nudge or focus's end is said once.
     const later = candidates.filter(i => !urgent(i))

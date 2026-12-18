@@ -133,14 +133,16 @@ export function appleCloseIdleTabScript(tty: string, mark = "claude"): string {
     `\tactivate`,
     `end tell`,
     `repeat 10 times`,
-    `\tif frontmost of application "Terminal" then exit repeat`,
+    ...R.frontLines("Terminal", "\t"),
+    `\tif crosstalkFront then exit repeat`,
     `\ttry`,
     `\t\ttell application "System Events" to set frontmost of process "Terminal" to true`,
     `\tend try`,
     `\tdelay 0.2`,
     `end repeat`,
+    ...R.frontLines("Terminal"),
+    `if not crosstalkFront then return "not-front"`,
     `tell application "Terminal"`,
-    `\tif not frontmost then return "not-front"`,
     `\tif (tty of selected tab of front window) is not ${q} then return "not-front"`,
     `\tif busy of selected tab of front window then return "busy"`,
     `end tell`,
@@ -151,8 +153,27 @@ export function appleCloseIdleTabScript(tty: string, mark = "claude"): string {
   ].join("\n")
 }
 
-/** Terminal.app: how many windows are open, without launching it. */
-export const appleWindowCountScript = [`if application "Terminal" is running then`, `\ttell application "Terminal" to return (count of windows) as text`, `end if`, `return "0"`].join("\n")
+/**
+ * Terminal.app: how many windows are open, without launching it. Terminal's
+ * scripting lists every tab as a window of its own, and the tabs of one window
+ * share its bounds, so windows are counted by their distinct bounds. Two
+ * windows with the very same bounds (both full screen) count as one: at worst
+ * a merge is not offered.
+ */
+export const appleWindowCountScript = [
+  `if application "Terminal" is running then`,
+  `\tset AppleScript's text item delimiters to ","`,
+  `\tset crosstalkSeen to {}`,
+  `\ttell application "Terminal"`,
+  `\t\trepeat with w in windows`,
+  `\t\t\tset b to (bounds of w) as text`,
+  `\t\t\tif crosstalkSeen does not contain b then set end of crosstalkSeen to b`,
+  `\t\tend repeat`,
+  `\tend tell`,
+  `\treturn (count of crosstalkSeen) as text`,
+  `end if`,
+  `return "0"`,
+].join("\n")
 
 /** Terminal.app's own Window > Merge All Windows. */
 export const appleMergeScript = [
